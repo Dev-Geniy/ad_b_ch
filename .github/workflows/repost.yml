@@ -1,0 +1,54 @@
+name: repost
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repost
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run one pass
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TARGET_CHAT: ${{ secrets.TARGET_CHAT }}
+          SOURCE_CHANNELS: ${{ vars.SOURCE_CHANNELS }}
+          HEADER_HTML: ${{ vars.HEADER_HTML }}
+          FOOTER_HTML: ${{ vars.FOOTER_HTML }}
+          SOURCE_LABEL: ${{ vars.SOURCE_LABEL }}
+          REWRITE_API_URL: ${{ vars.REWRITE_API_URL }}
+          REWRITE_API_KEY: ${{ secrets.REWRITE_API_KEY }}
+          REWRITE_MODEL: ${{ vars.REWRITE_MODEL }}
+          MAX_POSTS_PER_RUN: "5"
+          POST_DELAY_SEC: "3"
+          STATE_FILE: state.json
+        run: python repost_bot.py --once
+
+      - name: Save state back to repo
+        run: |
+          git config user.name "repost-bot"
+          git config user.email "repost-bot@users.noreply.github.com"
+          git add state.json || exit 0
+          if ! git diff --cached --quiet; then
+            git commit -m "update repost state"
+            git push
+          fi
