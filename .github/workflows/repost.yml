@@ -38,6 +38,7 @@ jobs:
           REWRITE_API_URL: ${{ vars.REWRITE_API_URL }}
           REWRITE_API_KEY: ${{ secrets.REWRITE_API_KEY }}
           REWRITE_MODEL: ${{ vars.REWRITE_MODEL }}
+          REWRITE_PROMPT: ${{ vars.REWRITE_PROMPT }}
           MAX_POSTS_PER_RUN: "5"
           POST_DELAY_SEC: "3"
           STATE_FILE: state.json
